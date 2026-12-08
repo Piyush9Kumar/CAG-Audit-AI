@@ -1,0 +1,1484 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CAG Audit AI Assistant</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        :root {
+            --bg-dark: #0f172a;
+            --panel-bg: #1e293b;
+            --border-color: #334155;
+            --accent-green: #10b981;
+            --accent-hover: #059669;
+            --user-msg-bg: #047857;
+            --bot-msg-bg: #334155;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --chip-bg: rgba(255,255,255,0.05);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background: var(--bg-dark);
+            color: var(--text-main);
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        button, input {
+            font: inherit;
+        }
+
+        button {
+            cursor: pointer;
+        }
+
+        .sidebar {
+            width: 320px;
+            min-width: 260px;
+            background: var(--panel-bg);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+            gap: 20px;
+        }
+
+        .brand-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 1.1rem;
+            font-weight: 700;
+        }
+
+        .brand-header i {
+            color: var(--accent-green);
+            font-size: 1.4rem;
+        }
+
+        .upload-zone {
+            border: 2px dashed var(--border-color);
+            border-radius: 12px;
+            padding: 22px 15px;
+            text-align: center;
+            cursor: pointer;
+            background: rgba(255,255,255,0.02);
+            transition: 0.2s;
+        }
+
+        .upload-zone:hover,
+        .upload-zone.dragover {
+            border-color: var(--accent-green);
+            background: rgba(16,185,129,0.1);
+        }
+
+        .upload-zone i {
+            font-size: 2rem;
+            color: var(--accent-green);
+            margin-bottom: 10px;
+        }
+
+        .upload-zone p {
+            font-size: 0.82rem;
+            line-height: 1.6;
+            color: var(--text-muted);
+        }
+
+        .upload-zone strong {
+            color: var(--text-main);
+        }
+
+        .upload-note {
+            font-size: 0.72rem;
+            color: var(--text-muted);
+            margin-top: 8px;
+        }
+
+        .files-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .files-list {
+            flex: 1;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .file-item {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 10px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.8rem;
+            min-width: 0;
+        }
+
+        .file-item i {
+            font-size: 1.1rem;
+        }
+
+        .file-name {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            flex: 1;
+        }
+
+        .status-tag {
+            color: var(--accent-green);
+            font-size: 0.7rem;
+            white-space: nowrap;
+        }
+
+        .main-chat {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .top-navbar {
+            height: 65px;
+            min-height: 65px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 30px;
+            background: var(--panel-bg);
+        }
+
+        .top-navbar h2 {
+            font-size: 1.05rem;
+            font-weight: 600;
+        }
+
+        .clear-btn {
+            background: transparent;
+            border: 1px solid var(--border-color);
+            color: var(--text-muted);
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 0.8rem;
+        }
+
+        .clear-btn:hover {
+            color: #ef4444;
+            border-color: #ef4444;
+        }
+
+        .messages-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 30px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .message-row {
+            display: flex;
+            gap: 12px;
+            max-width: 85%;
+        }
+
+        .message-row.user {
+            align-self: flex-end;
+            flex-direction: row-reverse;
+        }
+
+        .message-row.bot {
+            align-self: flex-start;
+        }
+
+        .avatar {
+            width: 36px;
+            height: 36px;
+            min-width: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .user-avatar {
+            background: #3b82f6;
+        }
+
+        .bot-avatar {
+            background: var(--accent-green);
+        }
+
+        .bubble {
+            padding: 14px 18px;
+            border-radius: 12px;
+            font-size: 0.9rem;
+            line-height: 1.7;
+            overflow-wrap: anywhere;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .message-row.user .bubble {
+            background: var(--user-msg-bg);
+            border-top-right-radius: 2px;
+        }
+
+        .message-row.bot .bubble {
+            background: var(--bot-msg-bg);
+            border-top-left-radius: 2px;
+        }
+
+        .bubble h2,
+        .bubble h3,
+        .bubble h4 {
+            margin: 12px 0 6px;
+        }
+
+        .bubble ul,
+        .bubble ol {
+            padding-left: 22px;
+            margin: 8px 0;
+        }
+
+        .bubble strong {
+            color: #facc15;
+        }
+
+        .msg-actions {
+            display: flex;
+            gap: 12px;
+            margin-top: 12px;
+            padding-top: 9px;
+            border-top: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .action-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            font-size: 0.78rem;
+        }
+
+        .action-btn:hover {
+            color: white;
+        }
+
+        .source-badges {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        .source-tag {
+            background: rgba(16,185,129,0.12);
+            border: 1px solid var(--accent-green);
+            color: #6ee7b7;
+            padding: 6px 10px;
+            border-radius: 6px;
+            font-size: 0.75rem;
+        }
+
+        .typing-dots {
+            display: flex;
+            gap: 5px;
+            padding: 8px;
+        }
+
+        .dot {
+            width: 8px;
+            height: 8px;
+            background: var(--text-muted);
+            border-radius: 50%;
+            animation: blink 1.3s infinite;
+        }
+
+        .dot:nth-child(2) {
+            animation-delay: 0.15s;
+        }
+
+        .dot:nth-child(3) {
+            animation-delay: 0.3s;
+        }
+
+        @keyframes blink {
+            50% {
+                opacity: 0.3;
+                transform: scale(0.8);
+            }
+        }
+
+        .suggestions-wrapper {
+            padding: 0 30px 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 9px;
+        }
+
+        .suggestions-label {
+            color: var(--text-muted);
+            font-size: 0.76rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .suggestions-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .suggestion-chip {
+            background: var(--chip-bg);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 9px 12px;
+            border-radius: 8px;
+            font-size: 0.78rem;
+            text-align: left;
+        }
+
+        .suggestion-chip:hover {
+            border-color: var(--accent-green);
+            background: rgba(16,185,129,0.1);
+        }
+
+        .input-area {
+            padding: 10px 30px 20px;
+        }
+
+        .input-wrapper {
+            background: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 12px;
+        }
+
+        .input-wrapper:focus-within {
+            border-color: var(--accent-green);
+        }
+
+        .input-wrapper input {
+            flex: 1;
+            min-width: 0;
+            background: transparent;
+            border: none;
+            outline: none;
+            color: white;
+            font-size: 0.9rem;
+            padding: 8px 4px;
+        }
+
+        .icon-btn,
+        .send-btn {
+            width: 38px;
+            height: 38px;
+            border: none;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .icon-btn {
+            background: transparent;
+            color: var(--text-muted);
+        }
+
+        .icon-btn:hover {
+            background: rgba(255,255,255,0.06);
+            color: white;
+        }
+
+        .icon-btn.recording {
+            color: #ef4444;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            50% { transform: scale(1.12); }
+        }
+
+        .send-btn {
+            background: var(--accent-green);
+            color: white;
+        }
+
+        .send-btn:hover {
+            background: var(--accent-hover);
+        }
+
+        .send-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .empty-files {
+            color: var(--text-muted);
+            font-size: 0.78rem;
+            text-align: center;
+            padding: 15px 5px;
+        }
+
+        @media (max-width: 760px) {
+            body {
+                height: 100dvh;
+            }
+
+            .sidebar {
+                width: 220px;
+                min-width: 190px;
+                padding: 12px;
+            }
+
+            .top-navbar {
+                padding: 0 14px;
+            }
+
+            .messages-container {
+                padding: 16px;
+            }
+
+            .suggestions-wrapper {
+                padding: 0 16px 10px;
+            }
+
+            .input-area {
+                padding: 8px 16px 14px;
+            }
+
+            .message-row {
+                max-width: 96%;
+            }
+        }
+
+        @media (max-width: 560px) {
+            body {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+                min-width: 0;
+                height: auto;
+                padding: 10px 14px;
+                gap: 10px;
+                border-right: none;
+                border-bottom: 1px solid var(--border-color);
+            }
+
+            .brand-header {
+                font-size: 0.95rem;
+            }
+
+            .upload-zone {
+                padding: 10px;
+            }
+
+            .upload-zone i {
+                font-size: 1.3rem;
+                margin-bottom: 4px;
+            }
+
+            .upload-note {
+                display: none;
+            }
+
+            .files-header {
+                display: none;
+            }
+
+            .files-list {
+                display: flex;
+                flex-direction: row;
+                max-height: 55px;
+                overflow-x: auto;
+                flex: none;
+            }
+
+            .file-item {
+                min-width: 150px;
+            }
+
+            .main-chat {
+                flex: 1;
+                min-height: 0;
+            }
+
+            .top-navbar {
+                height: 52px;
+                min-height: 52px;
+            }
+
+            .top-navbar h2 {
+                font-size: 0.9rem;
+            }
+
+            .suggestions-container {
+                max-height: 90px;
+                overflow-y: auto;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <aside class="sidebar">
+
+        <div class="brand-header">
+            <i class="fa-solid fa-shield-halved"></i>
+            <span>CAG Audit AI</span>
+        </div>
+
+        <div class="upload-zone" id="dropZone">
+            <i class="fa-solid fa-cloud-arrow-up"></i>
+            <p>
+                <strong>Upload Audit Documents</strong><br>
+                Click or drag files here
+            </p>
+            <div class="upload-note">
+                Supported: DOCX, TXT, XLSX, XLS, CSV
+            </div>
+            <input
+                type="file"
+                id="fileInput"
+                accept=".docx,.txt,.xlsx,.xls,.csv"
+                multiple
+                hidden
+            >
+        </div>
+
+        <div class="files-header">
+            <span>Indexed Files</span>
+            <span id="fileCount">0</span>
+        </div>
+
+        <div class="files-list" id="filesList">
+            <div class="empty-files">No documents uploaded yet.</div>
+        </div>
+
+    </aside>
+
+
+    <main class="main-chat">
+
+        <header class="top-navbar">
+            <h2>CAG Audit AI Assistant</h2>
+
+            <button class="clear-btn" id="clearChatBtn">
+                <i class="fa-solid fa-trash-can"></i>
+                Clear Chat
+            </button>
+        </header>
+
+
+        <section class="messages-container" id="chatContainer">
+
+            <div class="message-row bot">
+                <div class="avatar bot-avatar">
+                    <i class="fa-solid fa-robot"></i>
+                </div>
+
+                <div class="bubble">
+                    Welcome to CAG Audit AI Assistant!
+
+                    <br><br>
+
+                    Upload your audit documents and ask questions about
+                    inspection reports, audit observations, years,
+                    paragraphs and replies.
+                </div>
+            </div>
+
+        </section>
+
+
+        <section class="suggestions-wrapper" id="suggestionsWrapper">
+
+            <div class="suggestions-label">
+                <i class="fa-solid fa-lightbulb"></i>
+                Related Audit Queries
+            </div>
+
+            <div
+                class="suggestions-container"
+                id="suggestionsContainer">
+            </div>
+
+        </section>
+
+
+        <footer class="input-area">
+
+            <div class="input-wrapper">
+
+                <button
+                    class="icon-btn"
+                    id="micBtn"
+                    title="Voice Input">
+                    <i class="fa-solid fa-microphone"></i>
+                </button>
+
+                <input
+                    type="text"
+                    id="userInput"
+                    placeholder="Ask a question about uploaded documents..."
+                    autocomplete="off"
+                >
+
+                <button
+                    class="send-btn"
+                    id="sendBtn"
+                    title="Send Message">
+                    <i class="fa-solid fa-paper-plane"></i>
+                </button>
+
+            </div>
+
+        </footer>
+
+    </main>
+
+
+    <script>
+        const uploadedFilesSet = new Set();
+
+        let recognition = null;
+        let isRecording = false;
+        let indianVoice = null;
+        let currentSpeakingBtn = null;
+
+
+        // ------------------------------------
+        // INITIALIZATION
+        // ------------------------------------
+
+        document.addEventListener("DOMContentLoaded", () => {
+            setupDragAndDrop();
+            setupFileUpload();
+            setupChatEvents();
+            initSpeechRecognition();
+            initVoices();
+            loadQuestionSuggestions();
+        });
+
+
+        // ------------------------------------
+        // FILE UPLOAD
+        // ------------------------------------
+
+        function setupFileUpload() {
+            const fileInput = document.getElementById("fileInput");
+            const dropZone = document.getElementById("dropZone");
+
+            dropZone.addEventListener("click", () => {
+                fileInput.click();
+            });
+
+            fileInput.addEventListener("change", () => {
+                uploadFiles(fileInput.files);
+            });
+        }
+
+
+        function setupDragAndDrop() {
+            const dropZone = document.getElementById("dropZone");
+
+            ["dragenter", "dragover"].forEach(eventName => {
+                dropZone.addEventListener(eventName, event => {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    dropZone.classList.add("dragover");
+                });
+            });
+
+            ["dragleave", "drop"].forEach(eventName => {
+                dropZone.addEventListener(eventName, event => {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    dropZone.classList.remove("dragover");
+                });
+            });
+
+            dropZone.addEventListener("drop", event => {
+                uploadFiles(event.dataTransfer.files);
+            });
+        }
+
+
+        function getFileIcon(filename) {
+            const extension = filename.split(".").pop().toLowerCase();
+
+            if (extension === "docx") {
+                return {
+                    icon: "fa-file-word",
+                    color: "#3b82f6"
+                };
+            }
+
+            if (["xlsx", "xls", "csv"].includes(extension)) {
+                return {
+                    icon: "fa-file-excel",
+                    color: "#10b981"
+                };
+            }
+
+            if (extension === "txt") {
+                return {
+                    icon: "fa-file-lines",
+                    color: "#94a3b8"
+                };
+            }
+
+            return {
+                icon: "fa-file",
+                color: "#94a3b8"
+            };
+        }
+
+
+        async function uploadFiles(files) {
+            if (!files || files.length === 0) {
+                return;
+            }
+
+            const allowedExtensions = [
+                "docx",
+                "txt",
+                "xlsx",
+                "xls",
+                "csv"
+            ];
+
+            const validFiles = [];
+
+            for (const file of files) {
+                const extension = file.name.split(".").pop().toLowerCase();
+
+                if (!allowedExtensions.includes(extension)) {
+                    alert(
+                        "Unsupported file: " + file.name +
+                        "\nPlease upload DOCX, TXT, XLSX, XLS or CSV."
+                    );
+                    continue;
+                }
+
+                validFiles.push(file);
+            }
+
+            if (validFiles.length === 0) {
+                return;
+            }
+
+            const formData = new FormData();
+
+            validFiles.forEach(file => {
+                formData.append("files", file);
+            });
+
+            try {
+                showTemporaryMessage("Uploading documents...");
+
+                const response = await fetch("/api/upload", {
+                    method: "POST",
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(
+                        data.error || data.message || "Upload failed."
+                    );
+                }
+
+                validFiles.forEach(file => {
+                    addFileToList(file.name);
+                });
+
+                alert(
+                    data.message ||
+                    "Documents uploaded successfully."
+                );
+
+                loadQuestionSuggestions();
+
+            } catch (error) {
+                console.error("Upload error:", error);
+
+                alert(
+                    "Document upload failed: " + error.message
+                );
+            } finally {
+                document.getElementById("fileInput").value = "";
+            }
+        }
+
+
+        function addFileToList(filename) {
+            if (uploadedFilesSet.has(filename)) {
+                return;
+            }
+
+            uploadedFilesSet.add(filename);
+
+            const filesList = document.getElementById("filesList");
+
+            const emptyMessage = filesList.querySelector(".empty-files");
+
+            if (emptyMessage) {
+                emptyMessage.remove();
+            }
+
+            const metadata = getFileIcon(filename);
+
+            const item = document.createElement("div");
+            item.className = "file-item";
+
+            const icon = document.createElement("i");
+            icon.className = "fa-solid " + metadata.icon;
+            icon.style.color = metadata.color;
+
+            const name = document.createElement("span");
+            name.className = "file-name";
+            name.textContent = filename;
+            name.title = filename;
+
+            const status = document.createElement("span");
+            status.className = "status-tag";
+            status.innerHTML =
+                '<i class="fa-solid fa-check"></i> Ready';
+
+            item.appendChild(icon);
+            item.appendChild(name);
+            item.appendChild(status);
+
+            filesList.appendChild(item);
+
+            document.getElementById("fileCount").textContent =
+                uploadedFilesSet.size;
+        }
+
+
+        function showTemporaryMessage(message) {
+            console.log(message);
+        }
+
+
+        // ------------------------------------
+        // CHAT EVENTS
+        // ------------------------------------
+
+        function setupChatEvents() {
+            document.getElementById("sendBtn")
+                .addEventListener("click", sendMessage);
+
+            document.getElementById("clearChatBtn")
+                .addEventListener("click", clearChat);
+
+            document.getElementById("userInput")
+                .addEventListener("keydown", event => {
+                    if (event.key === "Enter") {
+                        sendMessage();
+                    }
+                });
+
+            document.getElementById("micBtn")
+                .addEventListener("click", toggleVoiceInput);
+        }
+
+
+        // ------------------------------------
+        // SEND QUESTION TO BACKEND
+        // ------------------------------------
+
+        async function sendMessage() {
+            const input = document.getElementById("userInput");
+            const sendBtn = document.getElementById("sendBtn");
+
+            const question = input.value.trim();
+
+            if (!question) {
+                return;
+            }
+
+            appendMessage("user", question);
+
+            input.value = "";
+            sendBtn.disabled = true;
+
+            const typingId = appendTyping();
+
+            try {
+                const response = await fetch("/api/query", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        question: question
+                    })
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(
+                        data.error || "Question request failed."
+                    );
+                }
+
+                removeTyping(typingId);
+
+                appendMessage(
+                    "bot",
+                    data.answer || "No answer was returned.",
+                    data.sources || []
+                );
+
+                if (
+                    Array.isArray(data.suggested_questions) &&
+                    data.suggested_questions.length > 0
+                ) {
+                    renderSuggestions(data.suggested_questions);
+                } else {
+                    loadQuestionSuggestions(question);
+                }
+
+            } catch (error) {
+                console.error("Query error:", error);
+
+                removeTyping(typingId);
+
+                appendMessage(
+                    "bot",
+                    "Unable to get an answer from the server. " +
+                    error.message
+                );
+
+            } finally {
+                sendBtn.disabled = false;
+                input.focus();
+            }
+        }
+
+
+        // ------------------------------------
+        // MESSAGE RENDERING
+        // ------------------------------------
+
+        function appendMessage(sender, message, sources = []) {
+            const container = document.getElementById("chatContainer");
+
+            const isUser = sender === "user";
+
+            const row = document.createElement("div");
+            row.className = "message-row " + sender;
+
+            const avatar = document.createElement("div");
+            avatar.className = "avatar " +
+                (isUser ? "user-avatar" : "bot-avatar");
+
+            const avatarIcon = document.createElement("i");
+            avatarIcon.className = isUser
+                ? "fa-solid fa-user"
+                : "fa-solid fa-robot";
+
+            avatar.appendChild(avatarIcon);
+
+            const bubble = document.createElement("div");
+            bubble.className = "bubble";
+
+            if (isUser) {
+                bubble.textContent = message;
+            } else {
+                bubble.innerHTML = formatMessageText(message);
+
+                if (Array.isArray(sources) && sources.length > 0) {
+                    renderSources(bubble, sources);
+                }
+
+                addMessageActions(bubble);
+            }
+
+            row.appendChild(avatar);
+            row.appendChild(bubble);
+
+            container.appendChild(row);
+
+            container.scrollTop = container.scrollHeight;
+        }
+
+
+        function formatMessageText(text) {
+            let safe = escapeHtml(String(text));
+
+            safe = safe.replace(
+                /^### (.*)$/gm,
+                "<h4>$1</h4>"
+            );
+
+            safe = safe.replace(
+                /^## (.*)$/gm,
+                "<h3>$1</h3>"
+            );
+
+            safe = safe.replace(
+                /^# (.*)$/gm,
+                "<h2>$1</h2>"
+            );
+
+            safe = safe.replace(
+                /\*\*(.*?)\*\*/g,
+                "<strong>$1</strong>"
+            );
+
+            safe = safe.replace(
+                /\n/g,
+                "<br>"
+            );
+
+            return safe;
+        }
+
+
+        function escapeHtml(value) {
+            return String(value).replace(/[&<>"']/g, character => {
+                const entities = {
+                    "&": "&amp;",
+                    "<": "&lt;",
+                    ">": "&gt;",
+                    '"': "&quot;",
+                    "'": "&#039;"
+                };
+
+                return entities[character];
+            });
+        }
+
+
+        // ------------------------------------
+        // SOURCE REFERENCES
+        // ------------------------------------
+
+        function renderSources(bubble, sources) {
+            const sourceContainer = document.createElement("div");
+            sourceContainer.className = "source-badges";
+
+            sources.forEach(source => {
+                const tag = document.createElement("span");
+                tag.className = "source-tag";
+
+                const filename = source.file || source.filename || "Source";
+                const page = source.page;
+
+                tag.textContent = page
+                    ? filename + " (Page " + page + ")"
+                    : filename;
+
+                sourceContainer.appendChild(tag);
+            });
+
+            bubble.appendChild(sourceContainer);
+        }
+
+
+        // ------------------------------------
+        // COPY AND SPEECH ACTIONS
+        // ------------------------------------
+
+        function addMessageActions(bubble) {
+            const actions = document.createElement("div");
+            actions.className = "msg-actions";
+
+            const copyButton = document.createElement("button");
+            copyButton.className = "action-btn";
+            copyButton.innerHTML =
+                '<i class="fa-regular fa-copy"></i> Copy';
+
+            copyButton.addEventListener("click", () => {
+                copyMessage(bubble, copyButton);
+            });
+
+            const speakButton = document.createElement("button");
+            speakButton.className = "action-btn";
+            speakButton.innerHTML =
+                '<i class="fa-solid fa-volume-high"></i> Listen';
+
+            speakButton.addEventListener("click", () => {
+                speakText(bubble, speakButton);
+            });
+
+            actions.appendChild(copyButton);
+            actions.appendChild(speakButton);
+
+            bubble.appendChild(actions);
+        }
+
+
+        async function copyMessage(bubble, button) {
+            const clone = bubble.cloneNode(true);
+
+            clone.querySelector(".msg-actions")?.remove();
+            clone.querySelector(".source-badges")?.remove();
+
+            const text = clone.innerText.trim();
+
+            try {
+                await navigator.clipboard.writeText(text);
+
+                button.innerHTML =
+                    '<i class="fa-solid fa-check"></i> Copied';
+
+                setTimeout(() => {
+                    button.innerHTML =
+                        '<i class="fa-regular fa-copy"></i> Copy';
+                }, 2000);
+
+            } catch (error) {
+                alert("Unable to copy text.");
+            }
+        }
+
+
+        function speakText(bubble, button) {
+            if (!("speechSynthesis" in window)) {
+                alert("Speech is not supported in this browser.");
+                return;
+            }
+
+            if (
+                window.speechSynthesis.speaking &&
+                currentSpeakingBtn === button
+            ) {
+                stopSpeech();
+                return;
+            }
+
+            const clone = bubble.cloneNode(true);
+
+            clone.querySelector(".msg-actions")?.remove();
+            clone.querySelector(".source-badges")?.remove();
+
+            const text = clone.innerText.trim();
+
+            stopSpeech();
+
+            currentSpeakingBtn = button;
+
+            button.innerHTML =
+                '<i class="fa-solid fa-square"></i> Stop';
+
+            speakWithIndianAccent(text, () => {
+                button.innerHTML =
+                    '<i class="fa-solid fa-volume-high"></i> Listen';
+
+                currentSpeakingBtn = null;
+            });
+        }
+
+
+        function initVoices() {
+            if (!("speechSynthesis" in window)) {
+                return;
+            }
+
+            const loadVoices = () => {
+                const voices = speechSynthesis.getVoices();
+
+                indianVoice =
+                    voices.find(v => v.lang === "en-IN") ||
+                    voices.find(v => v.lang === "hi-IN") ||
+                    voices.find(v => v.name.toLowerCase().includes("india")) ||
+                    voices.find(v => v.lang.startsWith("en")) ||
+                    voices[0] ||
+                    null;
+            };
+
+            loadVoices();
+
+            speechSynthesis.onvoiceschanged = loadVoices;
+        }
+
+
+        function speakWithIndianAccent(text, onEndCallback = null) {
+            if (!("speechSynthesis" in window)) {
+                return;
+            }
+
+            speechSynthesis.cancel();
+
+            const utterance = new SpeechSynthesisUtterance(text);
+
+            if (indianVoice) {
+                utterance.voice = indianVoice;
+            }
+
+            utterance.rate = 0.95;
+            utterance.pitch = 1;
+            utterance.volume = 1;
+
+            utterance.onend = () => {
+                if (onEndCallback) {
+                    onEndCallback();
+                }
+            };
+
+            utterance.onerror = () => {
+                if (onEndCallback) {
+                    onEndCallback();
+                }
+            };
+
+            speechSynthesis.speak(utterance);
+        }
+
+
+        function stopSpeech() {
+            if ("speechSynthesis" in window) {
+                speechSynthesis.cancel();
+            }
+
+            if (currentSpeakingBtn) {
+                currentSpeakingBtn.innerHTML =
+                    '<i class="fa-solid fa-volume-high"></i> Listen';
+
+                currentSpeakingBtn = null;
+            }
+        }
+
+
+        // ------------------------------------
+        // VOICE INPUT
+        // ------------------------------------
+
+        function initSpeechRecognition() {
+            const SpeechRecognition =
+                window.SpeechRecognition ||
+                window.webkitSpeechRecognition;
+
+            const micButton = document.getElementById("micBtn");
+
+            if (!SpeechRecognition) {
+                micButton.style.display = "none";
+                return;
+            }
+
+            recognition = new SpeechRecognition();
+
+            recognition.continuous = false;
+            recognition.interimResults = false;
+            recognition.lang = "en-IN";
+
+            recognition.onstart = () => {
+                isRecording = true;
+                micButton.classList.add("recording");
+            };
+
+            recognition.onresult = event => {
+                const transcript =
+                    event.results[0][0].transcript;
+
+                document.getElementById("userInput").value =
+                    transcript;
+            };
+
+            recognition.onerror = event => {
+                console.error("Voice input error:", event.error);
+                stopRecording();
+            };
+
+            recognition.onend = () => {
+                stopRecording();
+            };
+        }
+
+
+        function toggleVoiceInput() {
+            if (!recognition) {
+                alert("Voice input is not supported.");
+                return;
+            }
+
+            try {
+                if (isRecording) {
+                    recognition.stop();
+                } else {
+                    recognition.start();
+                }
+            } catch (error) {
+                console.error(error);
+            }
+        }
+
+
+        function stopRecording() {
+            isRecording = false;
+
+            document.getElementById("micBtn")
+                .classList.remove("recording");
+        }
+
+
+        // ------------------------------------
+        // QUESTION SUGGESTIONS
+        // ------------------------------------
+
+        async function loadQuestionSuggestions(lastQuery = "") {
+            try {
+                let response;
+
+                if (lastQuery) {
+                    response = await fetch("/api/suggest-questions", {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify({
+                            query: lastQuery
+                        })
+                    });
+                } else {
+                    response = await fetch("/api/suggest-questions");
+                }
+
+                if (!response.ok) {
+                    throw new Error("Suggestion request failed.");
+                }
+
+                const data = await response.json();
+
+                if (Array.isArray(data.questions)) {
+                    renderSuggestions(data.questions);
+                }
+
+            } catch (error) {
+                console.error("Suggestion error:", error);
+            }
+        }
+
+
+        function renderSuggestions(questions) {
+            const container =
+                document.getElementById("suggestionsContainer");
+
+            container.innerHTML = "";
+
+            questions.forEach(question => {
+                const cleanQuestion = String(question)
+                    .replace(/^\s*(?:[-*]|\d+[.)])\s*/, "")
+                    .trim();
+
+                if (!cleanQuestion) {
+                    return;
+                }
+
+                const button = document.createElement("button");
+
+                button.className = "suggestion-chip";
+                button.textContent = cleanQuestion;
+
+                button.addEventListener("click", () => {
+                    document.getElementById("userInput").value =
+                        cleanQuestion;
+
+                    sendMessage();
+                });
+
+                container.appendChild(button);
+            });
+        }
+
+
+        // ------------------------------------
+        // TYPING INDICATOR
+        // ------------------------------------
+
+        function appendTyping() {
+            const container =
+                document.getElementById("chatContainer");
+
+            const id = "typing-" + Date.now();
+
+            const row = document.createElement("div");
+
+            row.className = "message-row bot";
+            row.id = id;
+
+            row.innerHTML = `
+                <div class="avatar bot-avatar">
+                    <i class="fa-solid fa-robot"></i>
+                </div>
+
+                <div class="bubble">
+                    <div class="typing-dots">
+                        <div class="dot"></div>
+                        <div class="dot"></div>
+                        <div class="dot"></div>
+                    </div>
+                </div>
+            `;
+
+            container.appendChild(row);
+            container.scrollTop = container.scrollHeight;
+
+            return id;
+        }
+
+
+        function removeTyping(id) {
+            document.getElementById(id)?.remove();
+        }
+
+
+        // ------------------------------------
+        // CLEAR CHAT
+        // ------------------------------------
+
+        function clearChat() {
+            stopSpeech();
+
+            const container =
+                document.getElementById("chatContainer");
+
+            container.innerHTML = "";
+
+            appendMessage(
+                "bot",
+                "Chat cleared. You can ask a new question about your uploaded audit documents."
+            );
+        }
+
+    </script>
+
+</body>
+</html>

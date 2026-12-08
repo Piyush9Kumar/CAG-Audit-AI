@@ -1,0 +1,1226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CAG Audit AI Assistant</title>
+    <!-- Google Fonts & Font Awesome Icons -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --bg-dark: #0f172a;
+            --panel-bg: #1e293b;
+            --border-color: #334155;
+            --accent-green: #10b981;
+            --accent-hover: #059669;
+            --user-msg-bg: #047857;
+            --bot-msg-bg: #334155;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --chip-bg: rgba(255, 255, 255, 0.05);
+            --chip-hover: rgba(16, 185, 129, 0.2);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* CUSTOM SLEEK SCROLLBAR */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.1);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #475569;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #64748b;
+        }
+
+        /* SIDEBAR STYLING */
+        .sidebar {
+            width: 320px;
+            background-color: var(--panel-bg);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+            gap: 20px;
+        }
+
+        .brand-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        .brand-header i {
+            color: var(--accent-green);
+            font-size: 1.4rem;
+        }
+
+        /* Upload Dropzone */
+        .upload-zone {
+            border: 2px dashed var(--border-color);
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .upload-zone.dragover {
+            border-color: var(--accent-green);
+            background: rgba(16, 185, 129, 0.1);
+        }
+
+        .upload-zone:hover {
+            border-color: var(--accent-green);
+            background: rgba(16, 185, 129, 0.05);
+        }
+
+        .upload-zone i {
+            font-size: 2rem;
+            color: var(--accent-green);
+            margin-bottom: 8px;
+        }
+
+        .upload-zone p {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        /* Indexed Files Header */
+        .files-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        .files-list {
+            flex: 1;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .file-item {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 10px 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 0.85rem;
+        }
+
+        .file-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            overflow: hidden;
+        }
+
+        .file-name {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 180px;
+        }
+
+        .status-tag {
+            color: var(--accent-green);
+            font-size: 0.75rem;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        /* MAIN CHAT CONTAINER */
+        .main-chat {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background-color: var(--bg-dark);
+            position: relative;
+        }
+
+        .top-navbar {
+            height: 60px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 30px;
+            background: var(--panel-bg);
+        }
+
+        .top-navbar h2 {
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+
+        .clear-btn {
+            background: transparent;
+            border: 1px solid var(--border-color);
+            color: var(--text-muted);
+            padding: 6px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            transition: 0.2s;
+        }
+
+        .clear-btn:hover {
+            color: #ef4444;
+            border-color: #ef4444;
+        }
+
+        .messages-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 30px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        /* CHAT ALIGNMENT */
+        .message-row {
+            display: flex;
+            gap: 12px;
+            max-width: 85%;
+        }
+
+        .message-row.user {
+            align-self: flex-end;
+            flex-direction: row-reverse;
+        }
+
+        .message-row.bot {
+            align-self: flex-start;
+        }
+
+        .avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.9rem;
+            flex-shrink: 0;
+        }
+
+        .avatar.user-avatar {
+            background: #3b82f6;
+            color: #fff;
+        }
+
+        .avatar.bot-avatar {
+            background: var(--accent-green);
+            color: #fff;
+        }
+
+        .bubble {
+            padding: 14px 18px;
+            border-radius: 12px;
+            font-size: 0.95rem;
+            line-height: 1.6;
+            position: relative;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .message-row.user .bubble {
+            background: var(--user-msg-bg);
+            color: #fff;
+            border-top-right-radius: 2px;
+        }
+
+        .message-row.bot .bubble {
+            background: var(--bot-msg-bg);
+            color: var(--text-main);
+            border-top-left-radius: 2px;
+        }
+
+        /* MESSAGE ACTION TOOLBAR */
+        .msg-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+            padding-top: 8px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .action-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            font-size: 0.8rem;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            transition: color 0.2s;
+        }
+
+        .action-btn:hover {
+            color: var(--text-main);
+        }
+
+        .bubble strong, .highlight-text {
+            color: #facc15;
+            font-weight: 700;
+        }
+
+        /* SOURCE CITATION BADGES */
+        .source-badges {
+            margin-top: 12px;
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .source-tag {
+            background: rgba(16, 185, 129, 0.15);
+            border: 1px solid var(--accent-green);
+            color: var(--accent-green);
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s;
+        }
+
+        .source-tag:hover {
+            background: var(--accent-green);
+            color: #fff;
+        }
+
+        /* TYPING INDICATOR */
+        .typing-dots {
+            display: flex;
+            gap: 4px;
+            align-items: center;
+            padding: 10px;
+        }
+
+        .dot {
+            width: 8px;
+            height: 8px;
+            background: var(--text-muted);
+            border-radius: 50%;
+            animation: blink 1.4s infinite ease-in-out both;
+        }
+
+        .dot:nth-child(1) { animation-delay: -0.32s; }
+        .dot:nth-child(2) { animation-delay: -0.16s; }
+
+        @keyframes blink {
+            0%, 80%, 100% { opacity: 0.3; transform: scale(0.8); }
+            40% { opacity: 1; transform: scale(1); }
+        }
+
+        /* SUGGESTED QUESTIONS CHIPS SECTION */
+        .suggestions-wrapper {
+            padding: 0 30px 10px 30px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .suggestions-label {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .suggestions-container {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .suggestion-chip {
+            background: var(--chip-bg);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 10px 14px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            text-align: left;
+            width: 100%;
+        }
+
+        .suggestion-chip:hover {
+            background: var(--chip-hover);
+            border-color: var(--accent-green);
+            color: #fff;
+        }
+
+        /* INPUT BAR STYLING */
+        .input-area {
+            padding: 10px 30px 20px 30px;
+            background: var(--bg-dark);
+        }
+
+        .input-wrapper {
+            background: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            padding: 8px 16px;
+            gap: 10px;
+        }
+
+        .input-wrapper:focus-within {
+            border-color: var(--accent-green);
+        }
+
+        .input-wrapper input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            outline: none;
+            color: var(--text-main);
+            font-size: 0.95rem;
+        }
+
+        .icon-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.1rem;
+            transition: 0.2s;
+        }
+
+        .icon-btn:hover {
+            color: var(--text-main);
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .icon-btn.recording {
+            color: #ef4444;
+            animation: pulse 1.2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.15); }
+            100% { transform: scale(1); }
+        }
+
+        .send-btn {
+            background: var(--accent-green);
+            border: none;
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            color: #fff;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: 0.2s;
+        }
+
+        .send-btn:hover {
+            background: var(--accent-hover);
+        }
+
+        /* MODAL STYLING FOR FILE PREVIEW */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.75);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background: var(--panel-bg);
+            width: 85%; height: 90%;
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            border: 1px solid var(--border-color);
+        }
+
+        .modal-header {
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .modal-actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .modal-btn {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 6px 14px;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s;
+        }
+
+        .modal-btn:hover {
+            background: var(--accent-green);
+            border-color: var(--accent-green);
+            color: #fff;
+        }
+
+        .modal-body {
+            flex: 1;
+        }
+
+        .modal-body iframe {
+            width: 100%; height: 100%; border: none;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- LEFT SIDEBAR -->
+    <div class="sidebar">
+        <div class="brand-header">
+            <i class="fa-solid fa-shield-halved"></i>
+            <span>CAG Audit AI</span>
+        </div>
+
+        <div class="upload-zone" id="dropZone" onclick="document.getElementById('fileInput').click()">
+            <i class="fa-solid fa-cloud-arrow-up"></i>
+            <p><strong>Upload Audit Documents</strong><br>Click or drag files here (PDF, DOCX, TXT, Excel, etc.)</p>
+            <input type="file" id="fileInput" multiple style="display:none" onchange="uploadFiles(this.files)">
+        </div>
+
+        <div class="files-header">
+            <span>Indexed Files (<span id="fileCount">0</span>)</span>
+        </div>
+
+        <div class="files-list" id="filesList"></div>
+    </div>
+
+    <!-- MAIN CHAT AREA -->
+    <div class="main-chat">
+        <div class="top-navbar">
+            <h2>CAG Audit AI Assistant</h2>
+            <button class="clear-btn" onclick="clearChat()"><i class="fa-solid fa-trash-can"></i> Clear Chat</button>
+        </div>
+
+        <div class="messages-container" id="chatContainer">
+            <div class="message-row bot">
+                <div class="avatar bot-avatar"><i class="fa-solid fa-robot"></i></div>
+                <div class="bubble">
+                    Welcome! Please upload Audit documents from the sidebar to search specific Year / Para inspection replies.
+                </div>
+            </div>
+        </div>
+
+        <!-- SUGGESTED QUESTIONS CHIPS -->
+        <div class="suggestions-wrapper" id="suggestionsWrapper">
+            <div class="suggestions-label">
+                <i class="fa-solid fa-lightbulb"></i> Related Audit Queries:
+            </div>
+            <div class="suggestions-container" id="suggestionsContainer"></div>
+        </div>
+
+        <!-- Bottom Input Bar -->
+        <div class="input-area">
+            <div class="input-wrapper">
+                <button class="icon-btn" id="micBtn" onclick="toggleVoiceInput()" title="Voice Input">
+                    <i class="fa-solid fa-microphone"></i>
+                </button>
+                <input type="text" id="userInput" placeholder="Ask a question about uploaded documents..." onkeypress="if(event.key==='Enter') sendMessage()">
+                <button class="send-btn" onclick="sendMessage()"><i class="fa-solid fa-paper-plane"></i></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- FILE VIEW MODAL -->
+    <div class="modal" id="pdfModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <span id="modalTitle" style="font-weight:600;">Document Viewer</span>
+                <div class="modal-actions">
+                    <button class="modal-btn" onclick="readPdfModalContent()">
+                        <i class="fa-solid fa-volume-high"></i> Listen PDF
+                    </button>
+                    <button class="modal-btn" style="background: rgba(239, 68, 68, 0.2); border-color: #ef4444;" onclick="stopSpeech()">
+                        <i class="fa-solid fa-square"></i> Stop
+                    </button>
+                    <i class="fa-solid fa-xmark" style="cursor:pointer; font-size:1.2rem; margin-left:10px;" onclick="closeModal()"></i>
+                </div>
+            </div>
+            <div class="modal-body">
+                <iframe id="pdfFrame" src=""></iframe>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let uploadedFilesSet = new Set();
+        let recognition = null;
+        let isRecording = false;
+        let indianVoice = null;
+        let currentspeakingBthn = null;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            setupDragAndDrop();
+            initSpeechRecognition();
+            initVoices();
+            loadIndexedFiles();
+            loadQuestionSuggestions();
+        });
+
+        function initVoices() {
+            if ('speechSynthesis' in window) {
+                const loadVoices = () => {
+                    let voices = window.speechSynthesis.getVoices();
+                    indianVoice = voices.find(v => v.lang === 'en-IN') || 
+                                 voices.find(v => v.lang === 'hi-IN') || 
+                                 voices.find(v => v.name.includes('India') || v.name.includes('Hindi'));
+                };
+                loadVoices();
+                if (window.speechSynthesis.onvoiceschanged !== undefined) {
+                    window.speechSynthesis.onvoiceschanged = loadVoices;
+                }
+            }
+        }
+//         function initVoices() {
+//     if ('speechSynthesis' in window) {
+//         const loadVoices = () => {
+//             let voices = window.speechSynthesis.getVoices();
+//             if (voices.length > 0) {
+//                 // Priority: Indian English > Hindi > English (Any) > First Available
+//                 indianVoice = voices.find(v => v.lang === 'en-IN' || v.lang === 'hi-IN') ||
+//                               voices.find(v => v.name.includes('India') || v.name.includes('Hindi')) ||
+//                               voices.find(v => v.lang.startsWith('en')) ||
+//                               voices[0]; // Fallback to any voice so sound never fails
+//             }
+//         };
+//         loadVoices();
+//         if (window.speechSynthesis.onvoiceschanged !== undefined) {
+//             window.speechSynthesis.onvoiceschanged = loadVoices;
+//         }
+//     }
+// }
+        
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeModal();
+        });
+
+        function setupDragAndDrop() {
+            let dropZone = document.getElementById('dropZone');
+
+            ['dragenter', 'dragover'].forEach(eventName => {
+                dropZone.addEventListener(eventName, (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    dropZone.classList.add('dragover');
+                }, false);
+            });
+
+            ['dragleave', 'drop'].forEach(eventName => {
+                dropZone.addEventListener(eventName, (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    dropZone.classList.remove('dragover');
+                }, false);
+            });
+
+            dropZone.addEventListener('drop', (e) => {
+                let dt = e.dataTransfer;
+                let files = dt.files;
+                uploadFiles(files);
+            }, false);
+        }
+
+        function getFileIconClass(filename) {
+            let ext = filename.split('.').pop().toLowerCase();
+            if (ext === 'pdf') return { icon: 'fa-file-pdf', color: '#ef4444' };
+            if (['doc', 'docx'].includes(ext)) return { icon: 'fa-file-word', color: '#2b579a' };
+            if (['xls', 'xlsx', 'csv'].includes(ext)) return { icon: 'fa-file-excel', color: '#217346' };
+            if (ext === 'txt') return { icon: 'fa-file-lines', color: '#94a3b8' };
+            return { icon: 'fa-file', color: '#10b981' };
+        }
+
+        async function uploadFiles(files) {
+            if (!files.length) return;
+
+            let formData = new FormData();
+            for (let f of files) {
+                formData.append('files', f);
+            }
+
+            try {
+                let res = await fetch('/api/upload', { method: 'POST', body: formData });
+                let data;
+                try {
+                    data = await res.json();
+                } catch (_) {
+                    throw new Error(`Server returned ${res.status}`);
+                }
+
+                if (!res.ok) {
+                    throw new Error(data.error || `Upload failed (${res.status})`);
+                }
+
+                renderIndexedFiles(data.indexed_files || []);
+                if (data.errors && data.errors.length) {
+                    alert(data.errors.join('\n'));
+                }
+                loadQuestionSuggestions();
+            } catch (err) {
+                alert(err.message || "Error connecting to backend server.");
+            }
+            document.getElementById('fileInput').value = '';
+        }
+
+        async function loadIndexedFiles() {
+            try {
+                const response = await fetch('/api/files');
+                const data = await response.json();
+                if (!response.ok) {
+                    throw new Error(data.error || `Failed to load files (${response.status})`);
+                }
+                renderIndexedFiles(data.indexed_files || []);
+            } catch (error) {
+                console.error('Error loading indexed files:', error);
+            }
+        }
+
+        function renderIndexedFiles(files) {
+            const list = document.getElementById('filesList');
+            list.replaceChildren();
+            uploadedFilesSet = new Set(files);
+
+            for (const filename of uploadedFilesSet) {
+                const fileMetaData = getFileIconClass(filename);
+                const item = document.createElement('div');
+                item.className = 'file-item';
+
+                const info = document.createElement('div');
+                info.className = 'file-info';
+                const icon = document.createElement('i');
+                icon.className = `fa-solid ${fileMetaData.icon}`;
+                icon.style.color = fileMetaData.color;
+                const name = document.createElement('span');
+                name.className = 'file-name';
+                name.title = filename;
+                name.textContent = filename;
+                info.append(icon, name);
+
+                const status = document.createElement('span');
+                status.className = 'status-tag';
+                status.innerHTML = '<i class="fa-solid fa-check"></i> Ready';
+                item.append(info, status);
+                list.appendChild(item);
+            }
+
+            document.getElementById('fileCount').textContent = uploadedFilesSet.size;
+        }
+
+        function initSpeechRecognition() {
+            if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+                const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+                recognition = new SpeechRecognition();
+                recognition.continuous = false;
+                recognition.interimResults = false;
+                recognition.lang = 'en-IN';
+
+                recognition.onstart = () => {
+                    isRecording = true;
+                    document.getElementById('micBtn').classList.add('recording');
+                };
+
+                recognition.onresult = (event) => {
+                    let transcript = event.results[0][0].transcript;
+                    document.getElementById('userInput').value = transcript;
+                };
+
+                recognition.onerror = (event) => {
+                    console.error("Speech recognition error", event.error);
+                    stopRecording();
+                };
+
+                recognition.onend = () => {
+                    stopRecording();
+                };
+            } else {
+                document.getElementById('micBtn').style.display = 'none';
+            }
+        }
+
+        function toggleVoiceInput() {
+            if (!recognition) return;
+            if (isRecording) {
+                recognition.stop();
+            } else {
+                recognition.start();
+            }
+        }
+
+        function stopRecording() {
+            isRecording = false;
+            document.getElementById('micBtn').classList.remove('recording');
+        }
+
+        // --- DYNAMIC QUESTION SUGGESTIONS CHIPS FUNCTION ---
+        async function loadQuestionSuggestions(lastQuery = '') {
+            const container = document.getElementById("suggestionsContainer");
+            const wrapper = document.getElementById("suggestionsWrapper");
+
+            try {
+                let res;
+                if (lastQuery) {
+                    res = await fetch('/api/suggest-questions', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ query: lastQuery })
+                    });
+                } else {
+                    res = await fetch('/api/suggest-questions');
+                }
+
+                const data = await res.json();
+                if (!res.ok) {
+                    throw new Error(data.error || `Suggestions failed (${res.status})`);
+                }
+
+                const questions = data.questions || data.suggested_questions || [];
+                if (questions.length > 0) {
+                    renderDirectSuggestions(questions);
+                }
+            } catch (error) {
+                console.error("Error fetching suggestions:", error);
+            }
+        }
+
+        // Clean suggestions formatter & Renderer
+        function renderDirectSuggestions(questions) {
+            const container = document.getElementById("suggestionsContainer");
+            const wrapper = document.getElementById("suggestionsWrapper");
+            container.innerHTML = "";
+
+            questions.forEach((q) => {
+                // Formatting clean karein (leading asterisk '*' ya numbers hatayein)
+                const cleanQuestion = q.replace(/^[\*\d\.\-\s]+/, '').trim();
+                
+                if (cleanQuestion) {
+                    const chip = document.createElement("button");
+                    chip.className = "suggestion-chip";
+                    chip.innerHTML = `<i class="fa-regular fa-comment-dots"></i> <span>${escapeHtml(cleanQuestion)}</span>`;
+
+                    chip.onclick = () => {
+                        document.getElementById("userInput").value = cleanQuestion;
+                        sendMessage();
+                    };
+
+                    container.appendChild(chip);
+                }
+            });
+
+            // Container Ko Hamesha Show Karein
+            wrapper.style.display = "flex";
+        }
+
+        // --- CHAT SEND & RESPONSE LOGIC ---
+        async function sendMessage() {
+            let input = document.getElementById('userInput');
+            let query = input.value.trim();
+            if(!query) return;
+
+            appendMessage('user', query);
+            input.value = '';
+
+            let typingId = appendTyping();
+
+            try {
+                let res = await fetch('/api/query', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ question: query })
+                });
+
+                let data;
+                try {
+                    data = await res.json();
+                } catch (_) {
+                    throw new Error(`Server returned ${res.status}`);
+                }
+                if (!res.ok) {
+                    throw new Error(data.error || `Request failed (${res.status})`);
+                }
+                removeTyping(typingId);
+
+                if(data.found) {
+                    let sourcesHtml = data.sources.map(s => 
+                        `<button class="source-tag" onclick="openPdfModal('${escapeHtml(s.file)}', ${s.page}, '${escapeHtml(data.query_term || '')}')">
+                            <i class="fa-solid fa-file-pdf"></i> ${escapeHtml(s.file)} (Page ${s.page})
+                         </button>`
+                    ).join('');
+
+                    appendMessage('bot', data.answer, sourcesHtml);
+                } else {
+                    appendMessage('bot', data.answer);
+                }
+
+                // Relevant Related Suggestions fetch karna question bhejne ke baad
+                if (data.suggested_questions && data.suggested_questions.length > 0) {
+                    renderDirectSuggestions(data.suggested_questions);
+                } else {
+                    // Agar backend query response mein direct list na bheje toh prompt query pass kar ke fetch karein
+                    loadQuestionSuggestions(query);
+                }
+
+            } catch (err) {
+                removeTyping(typingId);
+                appendMessage('bot', 'Error connecting to server.');
+                loadQuestionSuggestions(query);
+            }
+        }
+
+        function escapeHtml(text) {
+            let map = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' };
+            return text.replace(/[&<>"']/g, function(m) { return map[m]; });
+        }
+
+        function formatMessageText(text) {
+            // Escape first, then apply only a small safe Markdown subset.
+            return escapeHtml(text)
+                .replace(/^### (.*)$/gm, '<h4>$1</h4>')
+                .replace(/^## (.*)$/gm, '<h3>$1</h3>')
+                .replace(/^# (.*)$/gm, '<h2>$1</h2>')
+                .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                .replace(/\n/g, '<br>');
+        }
+
+        function appendMessage(sender, text, sourcesHtml = '') {
+            let container = document.getElementById('chatContainer');
+            let isUser = sender === 'user';
+            
+            let messageRow = document.createElement('div');
+            messageRow.className = `message-row ${sender}`;
+
+            let avatar = document.createElement('div');
+            avatar.className = `avatar ${isUser ? 'user-avatar' : 'bot-avatar'}`;
+            avatar.innerHTML = `<i class="fa-solid ${isUser ? 'fa-user' : 'fa-robot'}"></i>`;
+
+            let bubble = document.createElement('div');
+            bubble.className = 'bubble';
+            
+            if (isUser) {
+                bubble.textContent = text;
+            } else {
+                let formattedText = escapeHtml(text)
+                    .replace(/•\s*/g, '<br>• <strong>')
+                    .replace(/\.(?=\s|$)/g, '.</strong>');
+                
+                bubble.innerHTML = formatMessageText(text);
+                
+                if (sourcesHtml) {
+                    let sourceDiv = document.createElement('div');
+                    sourceDiv.className = 'source-badges';
+                    sourceDiv.innerHTML = sourcesHtml;
+                    bubble.appendChild(sourceDiv);
+                }
+
+                let actionsDiv = document.createElement('div');
+                actionsDiv.className = 'msg-actions';
+                actionsDiv.innerHTML = `
+                    <button class="action-btn" onclick="copyToClipboard(this)"><i class="fa-regular fa-copy"></i> Copy</button>
+                    <button class="action-btn" onclick="speakText(this)"><i class="fa-solid fa-volume-high"></i> Listen</button>
+                `;
+                bubble.appendChild(actionsDiv);
+            }
+
+            messageRow.appendChild(avatar);
+            messageRow.appendChild(bubble);
+            container.appendChild(messageRow);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function copyToClipboard(btn) {
+            let bubble = btn.closest('.bubble');
+            let clone = bubble.cloneNode(true);
+            let badges = clone.querySelector('.source-badges');
+            let actions = clone.querySelector('.msg-actions');
+            if (badges) badges.remove();
+            if (actions) actions.remove();
+
+            let text = clone.innerText.trim();
+            navigator.clipboard.writeText(text).then(() => {
+                btn.innerHTML = `<i class="fa-solid fa-check"></i> Copied`;
+                setTimeout(() => {
+                    btn.innerHTML = `<i class="fa-regular fa-copy"></i> Copy`;
+                }, 2000);
+            });
+        }
+
+        // function speakText(btn) {
+        //     let bubble = btn.closest('.bubble');
+        //     let clone = bubble.cloneNode(true);
+        //     let badges = clone.querySelector('.source-badges');
+        //     let actions = clone.querySelector('.msg-actions');
+        //     if (badges) badges.remove();
+        //     if (actions) actions.remove();
+
+        //     let cleanText = clone.innerText.trim();
+        //     speakWithIndianAccent(cleanText);
+        // }
+        // Purana speakText(btn) replace karke ye paste karein:
+function speakText(btn) {
+    let bubble = btn.closest('.bubble');
+    let clone = bubble.cloneNode(true);
+    let badges = clone.querySelector('.source-badges');
+    let actions = clone.querySelector('.msg-actions');
+    if (badges) badges.remove();
+    if (actions) actions.remove();
+
+    let cleanText = clone.innerText.trim();
+
+    // AGAR PEHLE SE BOL RAHA HAI TOH STOP KAREIN
+    if (window.speechSynthesis.speaking && currentSpeakingBtn === btn) {
+        stopSpeech();
+        return;
+    }
+
+    stopSpeech();
+    currentSpeakingBtn = btn;
+    btn.innerHTML = `<i class="fa-solid fa-square"></i> Stop`;
+
+    speakWithIndianAccent(cleanText, () => {
+        if (btn) {
+            btn.innerHTML = `<i class="fa-solid fa-volume-high"></i> Listen`;
+        }
+        currentSpeakingBtn = null;
+    });
+}
+
+        function speakWithIndianAccent(text) {
+            if (!('speechSynthesis' in window)) {
+                alert("Text-to-Speech not supported in your browser.");
+                return;
+            }
+            window.speechSynthesis.cancel();
+
+            let utterance = new SpeechSynthesisUtterance(text);
+            if (indianVoice) {
+                utterance.voice = indianVoice;
+            }
+            utterance.rate = 0.95;
+            utterance.pitch = 1.0;
+
+            window.speechSynthesis.speak(utterance);
+        }
+
+        function stopSpeech() {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+            }
+        }
+//         function speakWithIndianAccent(text, onEndCallback = null) {
+//     if (!('speechSynthesis' in window)) {
+//         alert("Text-to-Speech not supported in your browser.");
+//         return;
+//     }
+
+//     // Audio queue clear karein
+//     window.speechSynthesis.cancel();
+
+//     let utterance = new SpeechSynthesisUtterance(text);
+
+//     // Dynamic voice assignment with fallback
+//     let voices = window.speechSynthesis.getVoices();
+//     if (!indianVoice || voices.length === 0) {
+//         initVoices();
+//     }
+    
+//     // Voice apply karein (agar indianVoice fir bhi null ho toh utterance default voice use karega)
+//     if (indianVoice) {
+//         utterance.voice = indianVoice;
+//     }
+
+//     utterance.rate = 0.95;
+//     utterance.pitch = 1.0;
+//     utterance.volume = 1.0; // Ensure full volume
+
+//     utterance.onend = () => {
+//         if (onEndCallback) onEndCallback();
+//     };
+
+//     utterance.onerror = (e) => {
+//         console.error("Speech Synthesis Error:", e);
+//         if (onEndCallback) onEndCallback();
+//     };
+
+//     window.speechSynthesis.speak(utterance);
+// }
+        async function readPdfModalContent() {
+            let titleText = document.getElementById('modalTitle').textContent;
+            let frame = document.getElementById('pdfFrame');
+
+            try {
+                let iframeText = frame.contentDocument || frame.contentWindow.document;
+                let textToRead = iframeText.body.innerText.trim();
+                if (textToRead) {
+                    speakWithIndianAccent(textToRead);
+                } else {
+                    speakWithIndianAccent("Now playing content from " + titleText);
+                }
+            } catch (err) {
+                speakWithIndianAccent("Reading document page " + titleText);
+            }
+        }
+
+        function appendTyping() {
+            let container = document.getElementById('chatContainer');
+            let id = 'typing-' + Date.now();
+            
+            let messageRow = document.createElement('div');
+            messageRow.className = `message-row bot`;
+            messageRow.id = id;
+
+            messageRow.innerHTML = `
+                <div class="avatar bot-avatar"><i class="fa-solid fa-robot"></i></div>
+                <div class="bubble">
+                    <div class="typing-dots">
+                        <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+                    </div>
+                </div>
+            `;
+            
+            container.appendChild(messageRow);
+            container.scrollTop = container.scrollHeight;
+            return id;
+        }
+
+        function removeTyping(id) {
+            let el = document.getElementById(id);
+            if(el) el.remove();
+        }
+
+        function clearChat() {
+            document.getElementById('chatContainer').innerHTML = '';
+            stopSpeech();
+        }
+
+        function openPdfModal(filename, page, queryTerm = '') {
+            document.getElementById('modalTitle').textContent = `${filename} - Page ${page}`;
+            let pdfUrl = `/extract-page/${encodeURIComponent(filename)}/${page}#search=${encodeURIComponent(queryTerm)}`;
+            document.getElementById('pdfFrame').src = pdfUrl;
+            document.getElementById('pdfModal').style.display = 'flex';
+        }
+
+        function closeModal() {
+            document.getElementById('pdfModal').style.display = 'none';
+            document.getElementById('pdfFrame').src = '';
+            stopSpeech();
+        }
+        // Function to handle export
+async function exportToPDF(answerText) {
+    const response = await fetch('/api/export-pdf', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: answerText })
+    });
+    
+    const blob = await response.blob();
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = "Audit_Report.pdf";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+}
+
+
+let chatHistory = [];
+
+async function sendQuery(userQuestion) {
+    const response = await fetch('/api/query', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            query: userQuestion,
+            history: chatHistory
+        })
+    });
+    
+    const data = await response.json();
+    
+    // Save to history array
+    chatHistory.push({ user: userQuestion, bot: data.answer });
+    
+    // UI Render logic...
+}
+
+
+
+    </script>
+</body>
+</html>

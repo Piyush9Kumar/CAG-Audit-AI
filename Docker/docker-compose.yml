@@ -1,0 +1,17 @@
+version: '3.8'
+
+services:
+  audit-ai-app:
+    build: .
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./uploaded_files:/app/uploaded_files
+      - ./chroma_db:/app/chroma_db
+    environment:
+      - LLM_API_BASE=http://host.docker.internal:8000/v1
+      - LLM_API_KEY=not-needed
+      - LLM_MODEL_NAME=Qwen3-32B-Instruct
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: always

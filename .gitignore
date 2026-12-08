@@ -1,0 +1,12 @@
+
+.venv312/
+.venv/
+venv/
+__pycache__/
+*.pyc
+.env
+.env.*
+qdrant_db/
+uploaded_files/
+*.db
+*.log
